@@ -11,8 +11,9 @@
   };
   // Character palettes.
   var K = {
-    mid: '#4f6a85', dark: '#2f4159', light: '#86a5c2', belly: '#c9b79c', bellyDark: '#9c8a72',
-    mouth: '#a83a55', mouthDark: '#6b2237', claw: '#efe9d6', eye: '#f2c14e', line: '#141c2b',
+    mid: '#2fa343', dark: '#17672a', light: '#86d65c', belly: '#c9ec8a', bellyDark: '#7fbf4c',
+    mouth: '#9e2a3a', mouthDark: '#5e1424', white: '#fff3a0', line: '#0c2a14',
+    claw: '#ff8c1a', eye: '#ffffff', pupil: '#0c2a14',
     cg: '#3f8f5a', cl: '#7fc77a', cd: '#25603f', spine: '#e9f5db', flower: '#ff6b8b', flower2: '#ffd23f',
     pb: '#8a5a44', pd: '#5a3526', pm: '#c98f6b', beak: '#e8b04a',
     cloud: '#ffffff', cloudShade: '#c9dff0', cloudLine: '#9cc3e0'
@@ -82,7 +83,7 @@
     if (dead) {
       g.strokeStyle = K.line; g.lineWidth = 0.6; g.beginPath();
       g.moveTo(x - 1.2, y - 1.2); g.lineTo(x + 1.2, y + 1.2); g.moveTo(x + 1.2, y - 1.2); g.lineTo(x - 1.2, y + 1.2); g.stroke();
-    } else { E(g, K.eye, x, y, 1.4, 1.1); E(g, K.line, x + 0.3, y, 0.55, 0.85); }
+    } else { E(g, K.eye, x, y, 1.4, 1.1); E(g, K.pupil, x + 0.3, y, 0.6, 0.85); }
   }
   function stripes(g, x0, x1, y, lean) {
     for (var x = x0; x < x1; x += 3.2) P(g, K.dark, [x, y, x + 1.3, y, x + 1.3 + lean, y + 5.5, x + lean, y + 5]);
@@ -181,7 +182,7 @@
     P(g, K.pd, [16, 17.4, 36, 16.6, 36, 17.6, 16, 18.4]);
     dither(g, K.pd, up ? 19 : 19, up ? 9 : 26, 10, 3);
     atop(g, false);
-    E(g, K.eye, 10, 11.3, 1, 0.9); E(g, K.line, 9.8, 11.3, 0.45, 0.6);
+    E(g, K.eye, 10, 11.3, 1, 0.9); E(g, K.pupil, 9.8, 11.3, 0.45, 0.6);
   }
 
   function cloud(g) {
