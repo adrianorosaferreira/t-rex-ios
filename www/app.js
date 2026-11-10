@@ -113,8 +113,8 @@
       for (var i = 0; i < cs.length; i++) {
         var x = cs[i].getContext('2d');
         x.imageSmoothingEnabled = false;
-        x.clearRect(0, 0, 44, 47);
-        x.drawImage(sheet, T.x + (f ? 88 : 132), T.y, 44, 47, 0, 0, 44, 47);
+        x.clearRect(0, 0, 88, 94);
+        x.drawImage(sheet, (T.x + (f ? 88 : 132)) * 2, T.y * 2, 88, 94, 0, 0, 88, 94);
       }
     }, 160);
   }
@@ -122,7 +122,7 @@
   document.addEventListener('DOMContentLoaded', function () {
     var sheets = RexSprites.install(R);
     runner = new R('.interstitial-wrapper');
-    animateMascots(sheets.ldpi);
+    animateMascots(sheets.hdpi);
     RexRanking.load().then(function (l) { top10 = l; renderTop(); });
 
     var toMenu = function () { clearTimeout(timer); if (!$('intro').hidden) show('menu'); };
