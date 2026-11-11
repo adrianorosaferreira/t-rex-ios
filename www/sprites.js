@@ -68,80 +68,91 @@
     ctx.drawImage(c, x * 2, y * 2);
   }
 
-  // ---------- T-rex ----------
-  function leg(g, x, up, c) {
-    E(g, c, x + 2.5, up ? 30 : 31, 4.5, 6.5, 0.2);
-    if (up) {
-      P(g, c, [x + 1, 34, x + 5, 35, x + 9, 38.5, x + 12.5, 39, x + 12.5, 41, x + 7, 41.5, x + 2, 38]);
-      P(g, K.claw, [x + 11, 39.2, x + 13.2, 40.2, x + 11, 41]);
-    } else {
-      P(g, c, [x + 0.5, 34, x + 5, 34, x + 4.5, 41.5, x + 9, 43.8, x + 9.5, 45.5, x, 45.5, x + 1, 42]);
-      P(g, K.claw, [x + 7.5, 44, x + 10.2, 45.5, x + 7.5, 45.5]);
+  // ---------- T-rex: hand-tuned 1x pixel art ----------
+  // Silhouettes are row spans ("y:x0-x1"); shading and outline are derived
+  // from them, then face, teeth and claws are painted on top.
+  var RP = { O: '#0b3d16', D: '#1f7a2e', G: '#30a33f', L: '#5fcd4b', H: '#9be86b', W: '#ffffff',
+    K: '#141414', M: '#6b1020', R: '#d0384f', Y: '#ffe066', C: '#ff8a1c' };
+  function sp(s) { return s.split(' ').map(function (t) { var a = t.split(/[:-]/); return [+a[0], +a[1], +a[2]]; }); }
+  var REX_BODY = sp('0:27-37 1:25-39 2:24-40 3:23-41 4:23-42 5:23-43 6:23-43 7:23-43 8:23-43 9:23-42 ' +
+    '10:23-41 11:22-40 12:21-39 13:18-38 14:13-35 15:10-34 16:8-33 17:5-32 18:3-31 19:1-31 20:0-31 ' +
+    '21:0-31 22:0-30 23:1-30 24:3-30 25:6-30 26:9-29 27:11-29 28:12-28 29:12-28 30:13-27 31:13-27 32:14-26 33:14-26');
+  var REX_ARM = sp('17:30-32 18:30-34 19:31-35 20:33-36 21:34-37 22:35-37');
+  var DUCK_BODY = sp('20:43-53 21:41-55 22:40-56 23:24-57 24:16-58 25:10-58 26:6-58 27:3-58 28:1-57 29:0-55 ' +
+    '30:0-52 31:1-50 32:3-49 33:6-48 34:10-47 35:13-46 36:15-45 37:16-44');
+  var DUCK_ARM = sp('31:44-46 32:45-47 33:46-48');
+
+  // Leg spans: a = left x, top = first thigh row, lift = rows the foot is raised.
+  var THIGH = [[3, 9], [1, 11], [0, 12], [0, 12], [0, 12], [0, 12], [0, 12], [1, 11], [1, 11], [2, 10], [3, 9]];
+  function legSp(a, top, lift) {
+    var out = [], y, e = 45 - lift;
+    THIGH.forEach(function (t, i) { if (top + i < e - 3) out.push([top + i, a + t[0], a + t[1]]); });
+    for (y = top + THIGH.length; y <= e - 4; y++) out.push([y, a + 3, a + 7]);
+    out.push([e - 3, a + 4, a + 9], [e - 2, a + 4, a + 11], [e - 1, a + 3, a + 12], [e, a + 3, a + 12]);
+    return out;
+  }
+
+  // Brow, eye frame, nostril, open mouth with teeth. m = [mouthX, jawRow, throatX].
+  function face(eyeX, eyeY, nose, m) {
+    var o = [], x, y, mx = m[0], my = m[1];
+    [[0, -1], [1, -1], [2, -1], [3, -1], [0, 0], [0, 1], [3, 0], [3, 1], [1, 2], [2, 2]].forEach(function (p) {
+      o.push([eyeX - 1 + p[0], eyeY + p[1], 'O']);
+    });
+    o.push([nose[0], nose[1], 'O']);
+    for (x = mx - 1; x <= mx + 10; x++) o.push([x, my, 'O']);
+    for (x = mx; x <= mx + 8; x++) o.push([x, my + 1, (x - mx) % 2 ? 'M' : 'Y'], [x, my + 2, x > mx + 1 && x < mx + 7 ? 'R' : 'M']);
+    for (x = mx; x <= mx + 7; x++) o.push([x, my + 3, x > mx && x < mx + 6 ? 'R' : 'M']);
+    for (x = mx; x <= mx + 6; x++) o.push([x, my + 4, (x - mx) % 2 ? 'Y' : 'M']);
+    for (y = my + 1; y <= my + 4; y++) o.push([mx - 1, y, 'O']);
+    return o;
+  }
+  var REX_FACE = face(28, 4, [41, 6], [32, 8]).concat([[14, 17, 'D'], [19, 16, 'D'], [10, 20, 'D'], [16, 20, 'D']]);
+  var DUCK_FACE = face(46, 23, [56, 24], [49, 27]).concat([[20, 26, 'D'], [27, 25, 'D'], [13, 28, 'D']]);
+
+  function rexParts(pose, duck) {
+    var nA = duck ? 14 : 12, fA = duck ? 24 : 19, top = duck ? 31 : 25, lift = duck ? 2 : 4;
+    var nl = pose === 1 ? lift : 0, fl = pose === 2 ? lift : 0, o = [];
+    [[nA, nl], [fA, fl]].forEach(function (l) {
+      var e = 45 - l[1];
+      o.push([l[0] + 10, e, 'C'], [l[0] + 12, e, 'C'], [l[0] + 12, e - 1, 'C']);
+    });
+    var arm = duck ? [[48, 32], [48, 33]] : [[35, 22], [37, 22], [37, 21]];
+    arm.forEach(function (p) { o.push([p[0], p[1], 'C']); });
+    return {
+      parts: [
+        { g: 0, t: 'far', s: legSp(fA, top, fl) },
+        { g: 1, t: 'body', s: duck ? DUCK_BODY : REX_BODY },
+        { g: 1.5, t: 'leg', s: legSp(nA, top, nl) },
+        { g: 2, t: 'arm', s: duck ? DUCK_ARM : REX_ARM }
+      ],
+      over: o.concat(duck ? DUCK_FACE : REX_FACE),
+      eye: duck ? [46, 23] : [28, 4]
+    };
+  }
+
+  // Paints one rex frame on the 2x sheet (each art pixel = 2x2).
+  function pixelRex(ox, oy, w, rp, dead) {
+    var h = 47, cell = [], x, y;
+    function paint(px, py, c) { ctx.fillStyle = RP[c]; ctx.fillRect((ox + px) * 2, (oy + py) * 2, 2, 2); }
+    for (y = 0; y < h; y++) cell.push(new Array(w).fill(null));
+    rp.parts.forEach(function (p) { p.s.forEach(function (r) { for (x = r[1]; x <= r[2]; x++) cell[r[0]][x] = p; }); });
+    function at(px, py) { return py < 0 || py >= h || px < 0 || px >= w ? null : cell[py][px]; }
+    function run(px, py, g, dy) { var n = 0, q; while ((q = at(px, py + dy * (n + 1))) && q.g === g) n++; return n; }
+    for (y = 0; y < h; y++) for (x = 0; x < w; x++) {
+      var p = cell[y][x];
+      if (!p) continue;
+      var up = run(x, y, p.g, -1), dn = run(x, y, p.g, 1), c;
+      var edge = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(function (d) { var q = at(x + d[0], y + d[1]); return !q || q.g < p.g; });
+      if (edge) c = 'O';
+      else if (p.t === 'far') c = up < 2 ? 'G' : 'D';
+      else if (p.t !== 'body') c = up < 2 ? 'L' : dn < 2 ? 'D' : 'G';
+      else c = up < 2 ? 'H' : up < 4 ? 'L' : dn < 3 ? 'D' : 'G';
+      paint(x, y, c);
     }
-  }
-  function eyeAt(g, x, y, dead) {
-    if (dead) {
-      g.strokeStyle = K.line; g.lineWidth = 0.6; g.beginPath();
-      g.moveTo(x - 1.2, y - 1.2); g.lineTo(x + 1.2, y + 1.2); g.moveTo(x + 1.2, y - 1.2); g.lineTo(x - 1.2, y + 1.2); g.stroke();
-    } else { E(g, K.eye, x, y, 1.4, 1.1); E(g, K.pupil, x + 0.3, y, 0.6, 0.85); }
-  }
-  function stripes(g, x0, x1, y, lean) {
-    for (var x = x0; x < x1; x += 3.2) P(g, K.dark, [x, y, x + 1.3, y, x + 1.3 + lean, y + 5.5, x + lean, y + 5]);
-  }
-  // 44x47. pose: 0 standing, 1 / 2 running. dead: crashed face.
-  function rex(g, pose, dead) {
-    leg(g, 21, pose === 2, K.dark);                                         // far leg
-    P(g, K.mid, [0.5, 17, 6, 15.5, 14, 15, 18, 17, 18, 27, 10, 24, 4, 20.5]); // tail
-    E(g, K.mid, 19, 24, 10.5, 8.5, -0.35);                                  // body
-    P(g, K.mid, [22, 18, 26, 7, 34, 8, 31, 25]);                            // neck
-    P(g, K.mid, [25, 3.5, 29, 1.2, 38, 1.2, 42, 4, 42.5, 8, 36, 9.5, 27, 9.5]); // skull
-    if (dead) P(g, K.mid, [27, 9, 42, 8, 41.5, 11, 32, 12.5]);              // jaw shut
-    else P(g, K.mid, [27, 9.5, 31, 13.6, 40, 15, 41.2, 13.4, 33, 11.6]);    // jaw open
-    leg(g, 14, pose === 1, K.mid);                                          // near leg
-    P(g, K.dark, [29, 21, 34, 23.5, 33.2, 26.2, 32, 24.5, 28.5, 23.5]);     // arm
-    atop(g, true);
-    E(g, K.belly, 22, 30.5, 9, 4.5, -0.5);
-    P(g, K.belly, [28, 12.5, 31.5, 14, 30.5, 24, 26, 25]);
-    P(g, K.bellyDark, [31, 13.8, 40, 15.2, 40, 14.3, 32, 12.8]);
-    dither(g, K.bellyDark, 13, 31.5, 16, 2);
-    P(g, K.light, [1, 17.6, 14, 15.4, 21.5, 15.6, 26, 7.6, 28, 7.6, 24, 17, 14, 17, 4, 19]);
-    P(g, K.light, [26, 3.2, 29.5, 1.4, 38, 1.4, 40, 2.6, 30, 3.2]);
-    stripes(g, 4, 23, 15.2, 1);
-    dither(g, K.dark, 8, 21, 14, 1.5);
-    atop(g, false);
-    if (!dead) {
-      P(g, K.mouthDark, [28, 9.5, 36, 9.5, 42.3, 8.2, 41, 13.2, 33, 11.6]);
-      P(g, K.mouth, [30, 10.4, 37, 10.2, 40.5, 12.6, 33.5, 11.4]);
-      for (var i = 0; i < 5; i++) P(g, K.white, [30.5 + i * 2.3, 9.4, 32 + i * 2.3, 9.4, 31.2 + i * 2.3, 11]);
-      for (i = 0; i < 3; i++) P(g, K.white, [34.5 + i * 2.2, 12.4 + i * 0.3, 35.2 + i * 2.2, 11, 36 + i * 2.2, 12.7 + i * 0.3]);
-    }
-    P(g, K.dark, [29.5, 3.5, 34.8, 3, 34.8, 3.9, 29.5, 4.3]);               // brow
-    eyeAt(g, 32.2, 5.3, dead);
-    E(g, K.dark, 40.2, 3.6, 0.5, 0.45);                                     // nostril
-  }
-  // 59x47 ducking rex (low, stretched forward).
-  function rexDuck(g, pose) {
-    leg(g, 25, pose === 2, K.dark);
-    P(g, K.mid, [0.5, 26, 8, 23.5, 16, 23, 16, 33, 7, 30]);
-    E(g, K.mid, 24, 29, 13, 7.5, 0);
-    P(g, K.mid, [32, 22.5, 42, 21, 42, 31, 33, 34]);
-    P(g, K.mid, [40, 21, 49, 19.8, 56, 21.5, 57.8, 25.5, 51, 27.2, 40, 28]);
-    P(g, K.mid, [41, 27.5, 46, 30.6, 55.5, 31.4, 56.5, 29.8, 48, 28.6]);
-    leg(g, 17, pose === 1, K.mid);
-    P(g, K.dark, [36, 30, 41, 32.5, 40.2, 35, 39, 33.4, 35.5, 32.4]);
-    atop(g, true);
-    E(g, K.belly, 26, 34, 12, 3.6, 0);
-    P(g, K.belly, [38, 29, 46, 30.8, 42, 34, 34, 35]);
-    dither(g, K.bellyDark, 14, 34.5, 22, 1.5);
-    P(g, K.light, [1, 25.6, 14, 22.6, 34, 21.9, 48, 20, 53, 20.8, 34, 23.6, 14, 24.6]);
-    stripes(g, 5, 33, 22.4, 0.8);
-    dither(g, K.dark, 10, 28, 20, 1.5);
-    atop(g, false);
-    P(g, K.mouthDark, [42, 27.4, 51, 27, 57.5, 25.8, 56.4, 29.8, 48, 28.6]);
-    for (var i = 0; i < 4; i++) P(g, K.white, [45 + i * 2.6, 27.2, 46.4 + i * 2.6, 27.1, 45.8 + i * 2.6, 28.6]);
-    P(g, K.dark, [44.5, 22.2, 50, 21.6, 50, 22.5, 44.5, 23]);
-    eyeAt(g, 47.4, 23.9, false);
-    E(g, K.dark, 55.3, 22.8, 0.5, 0.45);
+    rp.over.forEach(function (o) { paint(o[0], o[1], o[2]); });
+    var e = rp.eye;
+    if (dead) { paint(e[0], e[1], 'K'); paint(e[0] + 1, e[1] + 1, 'K'); paint(e[0] + 1, e[1], 'W'); paint(e[0], e[1] + 1, 'W'); }
+    else { paint(e[0], e[1], 'W'); paint(e[0], e[1] + 1, 'W'); paint(e[0] + 1, e[1], 'K'); paint(e[0] + 1, e[1] + 1, 'K'); }
   }
 
   // ---------- obstacles and scenery ----------
@@ -262,10 +273,10 @@
 
     var T = LDPI.TREX, n, k, off;
     [[0, 0], [44, 0], [88, 1], [132, 2], [176, 0], [220, 0, true]].forEach(function (f) {
-      put(T.x + f[0], T.y, 44, 47, function (g) { rex(g, f[1], f[2]); });
+      pixelRex(T.x + f[0], T.y, 44, rexParts(f[1], false), f[2]);
     });
-    put(T.x + 264, T.y, 59, 47, function (g) { rexDuck(g, 1); });
-    put(T.x + 323, T.y, 59, 47, function (g) { rexDuck(g, 2); });
+    pixelRex(T.x + 264, T.y, 59, rexParts(1, true), false);
+    pixelRex(T.x + 323, T.y, 59, rexParts(2, true), false);
     [[LDPI.CACTUS_SMALL.x, 17, 35], [LDPI.CACTUS_LARGE.x, 25, 50]].forEach(function (t) {
       for (off = 0, n = 1; n <= 3; n++) {
         for (k = 0; k < n; k++) put(t[0] + off + k * t[1], 2, t[1], t[2], function (g) { cactus(g, t[1], t[2]); }, '#123524');
