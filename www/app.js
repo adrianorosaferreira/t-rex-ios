@@ -69,6 +69,7 @@
   function show(id) {
     ['intro', 'menu', 'gameover', 'pause'].forEach(function (s) { $(s).hidden = s !== id; });
     overlayOpen = !!id;
+    $('btn-duck').hidden = overlayOpen;
   }
 
   function newGame() {
@@ -134,6 +135,15 @@
     $('btn-continue').addEventListener('click', resume);
     $('btn-menu').addEventListener('click', function () { show('menu'); });
     $('btn-pause-menu').addEventListener('click', function () { show('menu'); });
+    // Touch duck button: hold to duck (or to drop faster while jumping).
+    var duckKey = function (t) { return { type: t, keyCode: 40, rexSynthetic: true, target: document.body, preventDefault: function () {} }; };
+    var duck = $('btn-duck');
+    ['touchstart', 'mousedown'].forEach(function (t) {
+      duck.addEventListener(t, function (e) { e.preventDefault(); e.stopPropagation(); runner.onKeyDown(duckKey('keydown')); });
+    });
+    ['touchend', 'touchcancel', 'mouseup', 'mouseleave'].forEach(function (t) {
+      duck.addEventListener(t, function (e) { e.preventDefault(); e.stopPropagation(); runner.onKeyUp(duckKey('keyup')); });
+    });
     // Also listen from the start (runner.js only binds these after the first intro).
     document.addEventListener('visibilitychange', function (e) { runner.onVisibilityChange(e); });
     show('intro');

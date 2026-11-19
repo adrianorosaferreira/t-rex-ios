@@ -51,3 +51,12 @@ h2 { margin: 0; font-size: min(5vh, 22px); color: var(--teal); }
 #top10 li.new span { color: #fff; animation: blink 1s steps(2) infinite; }
 .score { margin: 0; font-size: min(16vh, 72px); color: #fff; }
 .rank { margin: 0; min-height: 1em; color: var(--pink); }
+
+/* Duck button: left side, above the rex so it never hides it or the obstacles. */
+.duck {
+  position: fixed; z-index: 5; left: max(16px, env(safe-area-inset-left)); bottom: 42vh;
+  width: 76px; height: 76px; border: 3px solid var(--ink); border-radius: 50%;
+  background: rgba(255, 210, 63, .55); color: var(--ink); font-size: 30px; line-height: 1; touch-action: none;
+}
+.duck:active { background: rgba(255, 210, 63, .9); }
+.duck[hidden] { display: none; }
